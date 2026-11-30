@@ -1,0 +1,81 @@
+name: Release
+# Manually triggered from the Actions tab on `main`. Writes the new version into every file that
+# states it, commits that bump, tags it `v<version>` and publishes a GitHub release with notes
+# generated from the merged PRs since the previous tag.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release, without the leading v (e.g. 1.1.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    if: github.repository == 'dsamoht/roshab-cli'
+    env:
+      VERSION: ${{ inputs.version }}
+      # Every file that states the pipeline version. Add a file here when it starts stating it.
+      VERSION_FILES: nextflow.config .nf-core.yml
+    steps:
+      - name: Check the release is made from main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Run this workflow on main (it was started on ${GITHUB_REF})."
+          exit 1
+
+      - name: Check out pipeline code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+
+      - name: Validate the requested version
+        run: |
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::'$VERSION' is not a X.Y.Z version."
+            exit 1
+          fi
+          if git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then
+            echo "::error::Tag v$VERSION already exists."
+            exit 1
+          fi
+
+      - name: Write the version into every file that states it
+        run: |
+          # nextflow.config — manifest { version = '...' }
+          sed -i -E "s/^(\s*version\s*=\s*)'[^']*'/\1'$VERSION'/" nextflow.config
+          # .nf-core.yml — template: version: ...
+          sed -i -E "s/^(  version:\s*).*/\1$VERSION/" .nf-core.yml
+
+          # Fail if any listed file does not now state the new version
+          grep -qE "^\s*version\s*=\s*'$VERSION'" nextflow.config || { echo "::error::nextflow.config not updated"; exit 1; }
+          grep -qE "^  version:\s*$VERSION$" .nf-core.yml || { echo "::error::.nf-core.yml not updated"; exit 1; }
+          git diff -- $VERSION_FILES
+
+      - name: Commit, tag and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add $VERSION_FILES
+          # An already-bumped main (version set by hand) needs no commit; tag it as is
+          git diff --cached --quiet || git commit -m "Bump version to $VERSION"
+          git tag -a "v$VERSION" -m "roshab-cli v$VERSION"
+          git push origin HEAD:main
+          git push origin "v$VERSION"
+
+      - name: Publish the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v$VERSION" \
+            --title "v$VERSION" \
+            --generate-notes \
+            --verify-tag
