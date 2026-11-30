@@ -6,7 +6,10 @@ process CAT_READS {
     container "docker.io/dsamoht/bio-utils@sha256:f0cad0d32d8d8fac7bb971736f158200cf19b4817dd796bd9d76240a054bacf2"
 
     input:
-    tuple val(meta), path(reads), val(read_id_prefix)
+    // Inputs are staged in their own numbered directories so that the output can
+    // never share a name with an input (sample `X` with reads `X.fastq.gz`), and
+    // so that same-named files from different samples do not clash either.
+    tuple val(meta), path(reads, stageAs: 'input??/*'), val(read_id_prefix)
 
     output:
     tuple val(meta), path("*.fastq.gz"), emit: reads
@@ -27,8 +30,6 @@ process CAT_READS {
         ${prefix_arg} \\
         --fastq ${reads} \\
         --output ${prefix}.fastq.gz
-
-    mv OUT/${prefix}.fastq.gz .
     """
 
     stub:
