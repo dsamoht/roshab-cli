@@ -101,10 +101,4 @@ if __name__ == "__main__":
 
     args = parser.parse_args()
 
-    # The output is written to its own directory so that it cannot collide with
-    # an input file of the same name.
-    output_dir = Path("OUT")
-    output_dir.mkdir(exist_ok=True)
-    final_output_path = output_dir.joinpath(args.output)
-
-    concatenate_and_prefix(args.fastq, final_output_path, prefix=args.prefix, level=args.compresslevel)
+    concatenate_and_prefix(args.fastq, Path(args.output), prefix=args.prefix, level=args.compresslevel)
