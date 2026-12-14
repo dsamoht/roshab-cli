@@ -23,7 +23,10 @@ skip_generalstats: true
 
 top_modules:
   - nanostat
-  - kraken
+  # The section is fed the Bracken reports (see `sp` below), so its title
+  # names both tools rather than MultiQC's own "Kraken".
+  - kraken:
+      name: "Kraken + Bracken"
 
 kraken:
   top_n: 10

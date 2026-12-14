@@ -176,11 +176,11 @@
             "properties": {
                 "kraken_confidence": {
                     "type": "number",
-                    "default": 0.0,
+                    "default": 0.02,
                     "minimum": 0,
                     "maximum": 1,
                     "description": "Kraken2 confidence score threshold, between 0 and 1.",
-                    "help_text": "Fraction of a read's k-mers that must map to a taxon's clade for the read to be assigned to it. `0` (the default) keeps Kraken2's own default behaviour; higher values make classification more conservative at the cost of sensitivity.",
+                    "help_text": "Fraction of a read's k-mers that must map to a taxon's clade for the read to be assigned to it. `0.02` is the default; `0` keeps Kraken2's own default behaviour, and higher values make classification more conservative at the cost of sensitivity.",
                     "fa_icon": "fas fa-percent"
                 },
                 "bracken_length": {
